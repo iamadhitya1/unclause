@@ -1,24 +1,21 @@
 const steps = [
   {
     num: 1,
-    title: 'Get a free Gemini API key',
+    title: 'Get a free API key',
     body: [
-      'Go to Google AI Studio at aistudio.google.com/app/apikey.',
-      'Sign in with your Google account.',
-      'Click "Create API key" and copy it.',
-      'The free tier is generous — no credit card needed for most documents.',
+      'Groq is the easiest: go to console.groq.com/keys, sign in, and click "Create API key". It\'s free with no credit card.',
+      'Google Gemini is also supported: visit aistudio.google.com/app/apikey, sign in, and create a key.',
+      'Copy the key — you\'ll paste it into the app.',
     ],
-    note: null,
   },
   {
     num: 2,
     title: 'Enter your API key in the App',
     body: [
-      'Navigate to the App page and paste your key into the "Gemini API Key" field.',
+      'Navigate to the Analyze page, choose your provider, and paste the key into the API Key field.',
       'Your key is stored only in memory — it disappears when you close or refresh the tab.',
-      'It is never sent to any server other than Google\'s Gemini API.',
+      'It is never sent to any server other than the AI provider\'s API.',
     ],
-    note: null,
   },
   {
     num: 3,
@@ -29,20 +26,18 @@ const steps = [
       'The file is parsed entirely in your browser — it never leaves your device.',
       'Very large documents are automatically trimmed to fit within the AI context window.',
     ],
-    note: null,
   },
   {
     num: 4,
     title: 'Read the Summary and Risky Clauses',
     body: [
-      'Click "Analyze Document" to send the extracted text to Gemini.',
+      'Click "Analyze Document" to send the extracted text to the AI.',
       'The Summary tab shows a plain English overview of the document.',
       'The Risky Clauses tab highlights concerning sections, each rated HIGH / MEDIUM / LOW.',
       'HIGH = you should speak to a lawyer before signing.',
       'MEDIUM = worth understanding before agreeing.',
       'LOW = minor or fairly standard but worth noting.',
     ],
-    note: null,
   },
   {
     num: 5,
@@ -53,60 +48,80 @@ const steps = [
       'Examples: "Can I cancel this contract?", "What are the late fees?", "Who owns the intellectual property?"',
       'Unclause answers using the full document as context.',
     ],
-    note: null,
   },
+];
+
+const privacyPoints = [
+  'Documents are parsed entirely in your browser using PDF.js and Mammoth.js.',
+  'Only the extracted plain text is sent to the AI provider\'s API — and only when you click "Analyze".',
+  'Your API key is stored in JavaScript memory only — never in cookies or localStorage.',
+  'Unclause has no backend server, no database, and no analytics.',
+  'Closing the tab removes all data permanently.',
 ];
 
 export default function HowToUse() {
   return (
-    <main className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold text-white mb-2">How to Use Unclause</h1>
-      <p className="text-slate-400 mb-10 text-sm leading-relaxed">
-        Follow these steps to go from a confusing legal document to a clear
-        understanding in under two minutes.
+    <main style={{ maxWidth: 720, margin: '0 auto', padding: '2.5rem 1rem 4rem' }}>
+      <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--uc-text)', marginBottom: '0.4rem' }}>
+        How to Use Unclause
+      </h1>
+      <p style={{ color: 'var(--uc-muted)', fontSize: '0.875rem', lineHeight: 1.7, marginBottom: '2.5rem' }}>
+        Follow these steps to go from a confusing legal document to a clear understanding in under two minutes.
       </p>
 
-      <div className="space-y-6">
-        {steps.map(({ num, title, body, note }) => (
-          <div key={num} className="bg-slate-900 border border-slate-800 rounded-xl p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-8 h-8 rounded-full bg-indigo-600 text-white text-sm font-bold flex items-center justify-center shrink-0">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {steps.map(({ num, title, body }) => (
+          <div key={num} style={{
+            background: 'var(--uc-surface)',
+            border: '1px solid var(--uc-border)',
+            borderRadius: 16, padding: '1.5rem',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: '1rem' }}>
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
+                background: 'var(--uc-gold-10)', border: '1px solid var(--uc-gold-20)',
+                color: 'var(--uc-gold)', fontSize: '0.8rem', fontWeight: 700,
+              }}>
                 {num}
               </span>
-              <h2 className="text-white font-semibold text-lg">{title}</h2>
+              <h2 style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--uc-text)', margin: 0 }}>{title}</h2>
             </div>
-            <ul className="space-y-2">
+            <ul style={{ display: 'flex', flexDirection: 'column', gap: 8, margin: 0, padding: 0, listStyle: 'none' }}>
               {body.map((line, i) => (
-                <li key={i} className="flex gap-2 text-slate-400 text-sm leading-relaxed">
-                  <span className="text-indigo-500 mt-0.5">›</span>
+                <li key={i} style={{ display: 'flex', gap: 10, fontSize: '0.875rem', lineHeight: 1.65, color: 'var(--uc-muted)' }}>
+                  <span style={{ color: 'var(--uc-gold)', marginTop: 1, flexShrink: 0 }}>›</span>
                   <span>{line}</span>
                 </li>
               ))}
             </ul>
-            {note && (
-              <p className="mt-3 text-xs text-amber-400 bg-amber-950/40 border border-amber-800/40 rounded-lg px-3 py-2">
-                {note}
-              </p>
-            )}
           </div>
         ))}
       </div>
 
       {/* Privacy note */}
-      <div className="mt-8 bg-indigo-950/40 border border-indigo-800/40 rounded-xl p-6">
-        <h2 className="text-white font-semibold mb-3 flex items-center gap-2">
-          <span>🔒</span> Your privacy is protected
+      <div style={{
+        marginTop: '2rem',
+        background: 'var(--uc-gold-10)',
+        border: '1px solid var(--uc-gold-20)',
+        borderRadius: 16, padding: '1.5rem',
+      }}>
+        <h2 style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--uc-text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="var(--uc-gold)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          Your privacy is protected
         </h2>
-        <ul className="space-y-2">
-          {[
-            'Documents are parsed entirely in your browser using PDF.js and Mammoth.js.',
-            'Only the extracted plain text is sent to Google\'s Gemini API — and only when you click "Analyze".',
-            'Your API key is stored in JavaScript memory only — never in cookies or localStorage.',
-            'Unclause has no backend server, no database, and no analytics.',
-            'Closing the tab removes all data permanently.',
-          ].map((line, i) => (
-            <li key={i} className="flex gap-2 text-indigo-200/80 text-sm leading-relaxed">
-              <span className="text-indigo-400 mt-0.5">✓</span>
+        <ul style={{ display: 'flex', flexDirection: 'column', gap: 8, margin: 0, padding: 0, listStyle: 'none' }}>
+          {privacyPoints.map((line, i) => (
+            <li key={i} style={{ display: 'flex', gap: 10, fontSize: '0.875rem', lineHeight: 1.65, color: 'var(--uc-muted)' }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                stroke="var(--uc-gold)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                style={{ marginTop: 2, flexShrink: 0 }}>
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
               <span>{line}</span>
             </li>
           ))}

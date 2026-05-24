@@ -1,11 +1,11 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import mammoth from 'mammoth';
+import { createWorker } from 'tesseract.js';
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 
-// Serve the worker directly from the npm package (no CDN, version-safe)
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
 
-export async function extractTextFromPDF(arrayBuffer) {
+export async function extractTextFromPDF(arrayBuffer, onProgress) {
   const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
   const pages = [];
   for (let i = 1; i <= pdf.numPages; i++) {
@@ -13,7 +13,32 @@ export async function extractTextFromPDF(arrayBuffer) {
     const content = await page.getTextContent();
     pages.push(content.items.map((item) => item.str).join(' '));
   }
-  return pages.join('\n');
+  const text = pages.join('\n');
+
+  // PDF has no text layer (scanned/image-based) — fall back to OCR
+  if (!text.trim()) {
+    return await ocrPDF(pdf, pdf.numPages, onProgress);
+  }
+
+  return text;
+}
+
+async function ocrPDF(pdf, totalPages, onProgress) {
+  const worker = await createWorker('eng');
+  const results = [];
+  for (let i = 1; i <= totalPages; i++) {
+    if (onProgress) onProgress(`Running OCR on page ${i} of ${totalPages}…`);
+    const page = await pdf.getPage(i);
+    const viewport = page.getViewport({ scale: 2 });
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    const { data: { text } } = await worker.recognize(canvas);
+    results.push(text);
+  }
+  await worker.terminate();
+  return results.join('\n');
 }
 
 export async function extractTextFromDOCX(arrayBuffer) {

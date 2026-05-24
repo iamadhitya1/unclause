@@ -28,15 +28,15 @@ const PROVIDERS = {
   },
 };
 
-const RISK_COLORS = {
-  HIGH: 'bg-red-950/60 border-red-700/60 text-red-300',
-  MEDIUM: 'bg-amber-950/60 border-amber-700/60 text-amber-300',
-  LOW: 'bg-green-950/60 border-green-700/60 text-green-300',
+const RISK_STYLE = {
+  HIGH:   { bg: 'rgba(220,38,38,0.08)',  border: 'rgba(220,38,38,0.35)',  color: '#fca5a5' },
+  MEDIUM: { bg: 'rgba(217,119,6,0.08)',  border: 'rgba(217,119,6,0.35)',  color: '#fcd34d' },
+  LOW:    { bg: 'rgba(22,163,74,0.08)',   border: 'rgba(22,163,74,0.35)',   color: '#86efac' },
 };
-const RISK_BADGE = {
-  HIGH: 'bg-red-600 text-white',
-  MEDIUM: 'bg-amber-500 text-black',
-  LOW: 'bg-green-600 text-white',
+const RISK_BADGE_STYLE = {
+  HIGH:   { background: '#dc2626', color: '#fff' },
+  MEDIUM: { background: '#d97706', color: '#000' },
+  LOW:    { background: '#16a34a', color: '#fff' },
 };
 
 export default function AppPage() {
@@ -47,6 +47,7 @@ export default function AppPage() {
   const [docText, setDocText] = useState('');
   const [fileName, setFileName] = useState('');
   const [parsing, setParsing] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [summary, setSummary] = useState('');
   const [risks, setRisks] = useState(null);
@@ -68,16 +69,18 @@ export default function AppPage() {
     if (!file) return;
     const ext = file.name.split('.').pop().toLowerCase();
     if (!['pdf', 'docx'].includes(ext)) { setError('Only PDF and DOCX files are supported.'); return; }
-    setError(''); setParsing(true); setDocText(''); setSummary(''); setRisks(null);
+    setError(''); setParsing(true); setOcrProgress(''); setDocText(''); setSummary(''); setRisks(null);
     setQaMessages([]); setFileName(file.name);
     try {
       const buffer = await file.arrayBuffer();
-      const text = ext === 'pdf' ? await extractTextFromPDF(buffer) : await extractTextFromDOCX(buffer);
-      if (!text.trim()) throw new Error('Could not extract text from this file.');
+      const text = ext === 'pdf'
+        ? await extractTextFromPDF(buffer, setOcrProgress)
+        : await extractTextFromDOCX(buffer);
+      if (!text.trim()) throw new Error('Could not extract text from this file. It may be a protected or corrupted PDF.');
       setDocText(truncateText(text));
     } catch (e) {
       setError(e.message || 'Failed to parse the document.'); setFileName('');
-    } finally { setParsing(false); }
+    } finally { setParsing(false); setOcrProgress(''); }
   }
 
   async function analyze() {
@@ -113,51 +116,79 @@ export default function AppPage() {
   const cfg = PROVIDERS[provider];
   const hasResults = summary || risks !== null;
 
+  const card = {
+    background: 'var(--uc-surface)',
+    border: '1px solid var(--uc-border)',
+    borderRadius: 16,
+    padding: '1.5rem',
+    marginBottom: '1rem',
+  };
+
+  const inputStyle = {
+    background: 'var(--uc-surface2)',
+    border: '1px solid var(--uc-border-hi)',
+    borderRadius: 10,
+    padding: '10px 14px',
+    color: 'var(--uc-text)',
+    fontSize: '0.875rem',
+    outline: 'none',
+    width: '100%',
+    boxSizing: 'border-box',
+  };
+
   return (
-    <main className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold text-white mb-2">Analyze a Document</h1>
-      <p className="text-slate-400 mb-8 text-sm">Everything runs in your browser — nothing is stored.</p>
+    <main style={{ maxWidth: 720, margin: '0 auto', padding: '2.5rem 1rem 4rem' }}>
+      <h1 style={{ fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.03em', color: 'var(--uc-text)', marginBottom: '0.4rem' }}>
+        Analyze a Document
+      </h1>
+      <p style={{ color: 'var(--uc-muted)', fontSize: '0.875rem', marginBottom: '2rem' }}>
+        Everything runs in your browser — nothing is stored.
+      </p>
 
       {/* Step 1: Provider + Key + Model */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-4">
-        <p className="text-sm font-medium text-slate-300 mb-3">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold mr-2">1</span>
-          Choose AI Provider &amp; API Key
+      <div style={card}>
+        <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--uc-text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <StepBadge n={1} /> Choose AI Provider &amp; API Key
         </p>
 
         {/* Provider toggle */}
-        <div className="flex gap-2 mb-4">
+        <div style={{ display: 'flex', gap: 8, marginBottom: '1rem' }}>
           {Object.entries(PROVIDERS).map(([key, p]) => (
             <button
               key={key}
               onClick={() => switchProvider(key)}
-              className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-colors border ${
-                provider === key
-                  ? 'bg-indigo-600 border-indigo-500 text-white'
-                  : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
-              }`}
+              style={{
+                flex: 1, padding: '10px 12px', borderRadius: 10,
+                background: provider === key ? 'var(--uc-gold-10)' : 'var(--uc-surface2)',
+                border: provider === key ? '1px solid var(--uc-gold-20)' : '1px solid var(--uc-border)',
+                color: provider === key ? 'var(--uc-gold)' : 'var(--uc-muted)',
+                cursor: 'pointer', transition: 'all 0.15s', textAlign: 'center',
+              }}
             >
-              {p.label}
-              <span className={`block text-xs mt-0.5 font-normal ${provider === key ? 'text-indigo-200' : 'text-slate-500'}`}>
-                {p.badge}
-              </span>
+              <span style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600 }}>{p.label}</span>
+              <span style={{ display: 'block', fontSize: '0.72rem', marginTop: 2, opacity: 0.75 }}>{p.badge}</span>
             </button>
           ))}
         </div>
 
         {/* API Key */}
-        <div className="flex gap-2 mb-3">
+        <div style={{ display: 'flex', gap: 8, marginBottom: '0.75rem' }}>
           <input
             type={showKey ? 'text' : 'password'}
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
             placeholder={cfg.placeholder}
-            className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+            style={{ ...inputStyle, flex: 1 }}
           />
           <button
             type="button"
             onClick={() => setShowKey((v) => !v)}
-            className="px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-slate-400 text-sm hover:text-white transition-colors"
+            style={{
+              padding: '10px 16px', borderRadius: 10,
+              background: 'var(--uc-surface2)', border: '1px solid var(--uc-border-hi)',
+              color: 'var(--uc-muted)', fontSize: '0.875rem', cursor: 'pointer',
+              transition: 'color 0.15s', whiteSpace: 'nowrap',
+            }}
           >
             {showKey ? 'Hide' : 'Show'}
           </button>
@@ -167,62 +198,105 @@ export default function AppPage() {
         <select
           value={model}
           onChange={(e) => setModel(e.target.value)}
-          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-100 text-sm focus:outline-none focus:border-indigo-500 transition-colors mb-2"
+          style={{ ...inputStyle, marginBottom: '0.75rem', cursor: 'pointer' }}
         >
           {cfg.models.map((m) => (
             <option key={m.value} value={m.value}>{m.label}</option>
           ))}
         </select>
 
-        <p className="text-xs text-slate-500">
+        <p style={{ fontSize: '0.78rem', color: 'var(--uc-muted)' }}>
           Key stored in memory only — cleared when tab closes.{' '}
-          <a href={cfg.link} target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300">
+          <a href={cfg.link} target="_blank" rel="noopener noreferrer"
+            style={{ color: 'var(--uc-gold)', textDecoration: 'none' }}>
             {cfg.linkText}
           </a>
         </p>
       </div>
 
       {/* Step 2: Upload */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-4">
-        <label className="block text-sm font-medium text-slate-300 mb-3">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold mr-2">2</span>
-          Upload Document
-        </label>
+      <div style={card}>
+        <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--uc-text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <StepBadge n={2} /> Upload Document
+        </p>
         <div
           onDrop={(e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); }}
           onDragOver={(e) => e.preventDefault()}
           onClick={() => fileRef.current?.click()}
-          className="border-2 border-dashed border-slate-700 hover:border-indigo-600 rounded-xl p-10 text-center cursor-pointer transition-colors group"
+          style={{
+            border: '2px dashed var(--uc-border-hi)',
+            borderRadius: 14, padding: '3rem 2rem',
+            textAlign: 'center', cursor: 'pointer',
+            transition: 'border-color 0.2s',
+          }}
+          onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--uc-gold-20)'}
+          onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--uc-border-hi)'}
         >
-          <input ref={fileRef} type="file" accept=".pdf,.docx" className="hidden"
+          <input ref={fileRef} type="file" accept=".pdf,.docx" style={{ display: 'none' }}
             onChange={(e) => handleFile(e.target.files[0])} />
           {parsing ? (
-            <div className="flex items-center justify-center gap-2 text-slate-400"><Spinner /> Parsing…</div>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, color: 'var(--uc-muted)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Spinner /> <span style={{ fontSize: '0.875rem' }}>{ocrProgress || 'Parsing…'}</span>
+              </div>
+              {ocrProgress && <p style={{ fontSize: '0.78rem', color: 'var(--uc-muted)' }}>Scanned PDF detected — OCR may take a moment</p>}
+            </div>
           ) : fileName ? (
             <div>
-              <p className="text-green-400 font-medium">✓ {fileName}</p>
-              <p className="text-slate-500 text-sm mt-1">Click to change</p>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#86efac', fontWeight: 600, fontSize: '0.875rem', marginBottom: 6 }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                {fileName}
+              </div>
+              <p style={{ fontSize: '0.8rem', color: 'var(--uc-muted)' }}>Click to change</p>
             </div>
           ) : (
             <div>
-              <p className="text-4xl mb-3">📄</p>
-              <p className="text-slate-300 font-medium group-hover:text-white transition-colors">Drop a file or click to browse</p>
-              <p className="text-slate-500 text-sm mt-1">PDF or DOCX</p>
+              <div style={{
+                width: 48, height: 48, borderRadius: 12,
+                background: 'var(--uc-gold-10)', border: '1px solid var(--uc-gold-20)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                margin: '0 auto 1rem',
+              }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+                  stroke="var(--uc-gold)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                  <polyline points="10 9 9 9 8 9"/>
+                </svg>
+              </div>
+              <p style={{ color: 'var(--uc-text)', fontWeight: 600, fontSize: '0.875rem', marginBottom: 4 }}>
+                Drop a file or click to browse
+              </p>
+              <p style={{ color: 'var(--uc-muted)', fontSize: '0.8rem' }}>PDF or DOCX</p>
             </div>
           )}
         </div>
       </div>
 
       {/* Step 3: Analyze */}
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-6">
-        <p className="text-sm font-medium text-slate-300 mb-3">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold mr-2">3</span>
-          Analyze
+      <div style={card}>
+        <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--uc-text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <StepBadge n={3} /> Analyze
         </p>
         <button
           onClick={analyze}
           disabled={analyzing || parsing || !docText || !apiKey.trim()}
-          className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
+          style={{
+            width: '100%', padding: '12px',
+            borderRadius: 10, border: 'none',
+            background: (analyzing || parsing || !docText || !apiKey.trim())
+              ? 'var(--uc-surface2)' : 'var(--uc-gold)',
+            color: (analyzing || parsing || !docText || !apiKey.trim())
+              ? 'var(--uc-muted)' : '#0b0b0d',
+            fontWeight: 700, fontSize: '0.9rem',
+            cursor: (analyzing || parsing || !docText || !apiKey.trim()) ? 'not-allowed' : 'pointer',
+            transition: 'all 0.15s',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+          }}
         >
           {analyzing ? <><Spinner /> Analyzing…</> : 'Analyze Document'}
         </button>
@@ -230,51 +304,77 @@ export default function AppPage() {
 
       {/* Error */}
       {error && (
-        <div className="bg-red-950/60 border border-red-800/60 rounded-xl p-4 mb-6 text-red-300 text-sm leading-relaxed">
+        <div style={{
+          background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.3)',
+          borderRadius: 12, padding: '1rem', marginBottom: '1.5rem',
+          color: '#fca5a5', fontSize: '0.875rem', lineHeight: 1.6,
+        }}>
           {error}
         </div>
       )}
 
       {/* Results */}
       {hasResults && (
-        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-          <div className="flex border-b border-slate-800">
+        <div style={{
+          background: 'var(--uc-surface)',
+          border: '1px solid var(--uc-border)',
+          borderRadius: 16, overflow: 'hidden',
+        }}>
+          {/* Tabs */}
+          <div style={{ display: 'flex', borderBottom: '1px solid var(--uc-border)' }}>
             {[
               { id: 'summary', label: 'Summary' },
               { id: 'risks', label: `Risky Clauses${risks?.length ? ` (${risks.length})` : ''}` },
               { id: 'qa', label: 'Ask a Question' },
             ].map(({ id, label }) => (
               <button key={id} onClick={() => setActiveTab(id)}
-                className={`px-5 py-3.5 text-sm font-medium transition-colors ${
-                  activeTab === id ? 'text-indigo-400 border-b-2 border-indigo-500' : 'text-slate-400 hover:text-slate-200'
-                }`}>
+                style={{
+                  padding: '14px 20px', fontSize: '0.875rem', fontWeight: 500,
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  transition: 'all 0.15s',
+                  color: activeTab === id ? 'var(--uc-gold)' : 'var(--uc-muted)',
+                  borderBottom: activeTab === id ? '2px solid var(--uc-gold)' : '2px solid transparent',
+                  marginBottom: -1,
+                }}>
                 {label}
               </button>
             ))}
           </div>
 
-          <div className="p-6">
+          <div style={{ padding: '1.5rem' }}>
             {activeTab === 'summary' && (
-              <div className="text-slate-300 text-sm leading-relaxed whitespace-pre-wrap">
-                {summary || <span className="text-slate-500">No summary available.</span>}
+              <div style={{ color: 'var(--uc-text)', fontSize: '0.875rem', lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>
+                {summary || <span style={{ color: 'var(--uc-muted)' }}>No summary available.</span>}
               </div>
             )}
 
             {activeTab === 'risks' && (
-              <div className="space-y-3">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {!risks || risks.length === 0
-                  ? <p className="text-slate-400 text-sm">No significant risky clauses detected.</p>
-                  : risks.map((risk, i) => (
-                    <div key={i} className={`border rounded-xl p-4 ${RISK_COLORS[risk.level] ?? RISK_COLORS.LOW}`}>
-                      <div className="flex items-start justify-between gap-3 mb-2">
-                        <p className="font-semibold text-sm">{risk.title}</p>
-                        <span className={`shrink-0 text-xs font-bold px-2 py-0.5 rounded-full ${RISK_BADGE[risk.level] ?? RISK_BADGE.LOW}`}>
-                          {risk.level}
-                        </span>
+                  ? <p style={{ color: 'var(--uc-muted)', fontSize: '0.875rem' }}>No significant risky clauses detected.</p>
+                  : risks.map((risk, i) => {
+                    const rs = RISK_STYLE[risk.level] ?? RISK_STYLE.LOW;
+                    const rb = RISK_BADGE_STYLE[risk.level] ?? RISK_BADGE_STYLE.LOW;
+                    return (
+                      <div key={i} style={{
+                        background: rs.bg, border: `1px solid ${rs.border}`,
+                        borderRadius: 12, padding: '1rem',
+                        color: rs.color,
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+                          <p style={{ fontWeight: 600, fontSize: '0.875rem', margin: 0 }}>{risk.title}</p>
+                          <span style={{
+                            ...rb, flexShrink: 0,
+                            fontSize: '0.72rem', fontWeight: 700,
+                            padding: '2px 8px', borderRadius: 99,
+                          }}>
+                            {risk.level}
+                          </span>
+                        </div>
+                        <p style={{ fontSize: '0.875rem', opacity: 0.9, lineHeight: 1.6, margin: 0 }}>{risk.explanation}</p>
                       </div>
-                      <p className="text-sm opacity-90 leading-relaxed">{risk.explanation}</p>
-                    </div>
-                  ))
+                    );
+                  })
                 }
               </div>
             )}
@@ -282,34 +382,51 @@ export default function AppPage() {
             {activeTab === 'qa' && (
               <div>
                 {qaMessages.length === 0 && (
-                  <p className="text-slate-500 text-sm mb-4">
+                  <p style={{ color: 'var(--uc-muted)', fontSize: '0.875rem', marginBottom: '1rem' }}>
                     Ask anything — e.g. &quot;Can I cancel at any time?&quot; or &quot;What are the penalties?&quot;
                   </p>
                 )}
-                <div className="space-y-3 mb-4 max-h-80 overflow-y-auto">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: '1rem', maxHeight: 320, overflowY: 'auto' }}>
                   {qaMessages.map((msg, i) => (
-                    <div key={i} className={`rounded-xl px-4 py-3 text-sm leading-relaxed ${
-                      msg.role === 'user'
-                        ? 'bg-indigo-600/20 border border-indigo-600/30 text-slate-200 ml-8'
-                        : 'bg-slate-800 border border-slate-700 text-slate-300 mr-8'
-                    }`}>
-                      <p className="text-xs font-semibold mb-1 opacity-60">{msg.role === 'user' ? 'You' : 'Unclause'}</p>
-                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                    <div key={i} style={{
+                      borderRadius: 12, padding: '12px 16px', fontSize: '0.875rem', lineHeight: 1.6,
+                      background: msg.role === 'user' ? 'var(--uc-gold-10)' : 'var(--uc-surface2)',
+                      border: msg.role === 'user' ? '1px solid var(--uc-gold-20)' : '1px solid var(--uc-border)',
+                      color: 'var(--uc-text)',
+                      marginLeft: msg.role === 'user' ? '2rem' : 0,
+                      marginRight: msg.role === 'user' ? 0 : '2rem',
+                    }}>
+                      <p style={{ fontSize: '0.72rem', fontWeight: 600, opacity: 0.6, marginBottom: 4, color: msg.role === 'user' ? 'var(--uc-gold)' : 'var(--uc-muted)' }}>
+                        {msg.role === 'user' ? 'You' : 'Unclause'}
+                      </p>
+                      <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{msg.content}</p>
                     </div>
                   ))}
                   {qaLoading && (
-                    <div className="bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-slate-400 text-sm flex items-center gap-2 mr-8">
+                    <div style={{
+                      borderRadius: 12, padding: '12px 16px', fontSize: '0.875rem',
+                      background: 'var(--uc-surface2)', border: '1px solid var(--uc-border)',
+                      color: 'var(--uc-muted)', display: 'flex', alignItems: 'center', gap: 8,
+                      marginRight: '2rem',
+                    }}>
                       <Spinner /> Thinking…
                     </div>
                   )}
                 </div>
-                <form onSubmit={sendQuestion} className="flex gap-2">
+                <form onSubmit={sendQuestion} style={{ display: 'flex', gap: 8 }}>
                   <input type="text" value={qaInput} onChange={(e) => setQaInput(e.target.value)}
                     placeholder="Ask a question about this document…"
-                    className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                    style={{ ...inputStyle, flex: 1 }}
                   />
                   <button type="submit" disabled={!qaInput.trim() || qaLoading}
-                    className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-700 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors">
+                    style={{
+                      padding: '10px 18px', borderRadius: 10, border: 'none',
+                      background: (!qaInput.trim() || qaLoading) ? 'var(--uc-surface2)' : 'var(--uc-gold)',
+                      color: (!qaInput.trim() || qaLoading) ? 'var(--uc-muted)' : '#0b0b0d',
+                      fontSize: '0.875rem', fontWeight: 600,
+                      cursor: (!qaInput.trim() || qaLoading) ? 'not-allowed' : 'pointer',
+                      transition: 'all 0.15s', whiteSpace: 'nowrap',
+                    }}>
                     Ask
                   </button>
                 </form>
@@ -322,11 +439,24 @@ export default function AppPage() {
   );
 }
 
+function StepBadge({ n }) {
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      width: 20, height: 20, borderRadius: '50%',
+      background: 'var(--uc-gold-10)', border: '1px solid var(--uc-gold-20)',
+      color: 'var(--uc-gold)', fontSize: '0.72rem', fontWeight: 700, flexShrink: 0,
+    }}>
+      {n}
+    </span>
+  );
+}
+
 function Spinner() {
   return (
-    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+    <svg className="spin" style={{ width: 16, height: 16, flexShrink: 0 }} viewBox="0 0 24 24" fill="none">
+      <circle style={{ opacity: 0.25 }} cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path style={{ opacity: 0.75 }} fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
     </svg>
   );
 }

@@ -2,7 +2,7 @@
 
 **AI-powered legal document analyzer — plain English summaries, risky clause detection, and document Q&A. Runs 100% in your browser.**
 
-Built by [M. Adhitya](https://rewrite-labs.netlify.app) — AI Specialist & Founder of Rewrite Labs.
+Built by [M. Adhitya](https://rewritelabs.vercel.app/) — AI Specialist & Founder of Rewrite Labs.
 
 ---
 
@@ -163,7 +163,7 @@ Paste the key into the app — it is stored in memory only and cleared when you 
 **M. Adhitya** — AI Specialist, Tech Scriptwriter, and Founder of Rewrite Labs.  
 Specializes in RAG systems and autonomous AI agents. Author of *The Rewrite*.
 
-🌐 [rewrite-labs.netlify.app](https://rewrite-labs.netlify.app)
+🌐 [rewrite-labs.netlify.app](https://rewritelabs.vercel.app/)
 
 ### Other products by Rewrite Labs
 - [DataPulse](https://datapulse-rwl.vercel.app/)
