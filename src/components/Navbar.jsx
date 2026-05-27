@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { SignedIn, SignedOut, UserButton, SignInButton } from '@clerk/clerk-react';
 
 const links = [
   { to: '/',           label: 'Home' },
@@ -38,8 +39,8 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Nav links */}
-        <div style={{ display: 'flex', gap: 4 }}>
+        {/* Nav links + auth */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           {links.map(({ to, label }) => {
             const active = pathname === to;
             return (
@@ -56,6 +57,26 @@ export default function Navbar() {
               </Link>
             );
           })}
+
+          <div style={{ marginLeft: 8 }}>
+            <SignedIn>
+              <UserButton afterSignOutUrl="/" />
+            </SignedIn>
+            <SignedOut>
+              <SignInButton mode="modal">
+                <button style={{
+                  padding: '5px 14px', borderRadius: 8,
+                  fontSize: '0.8rem', fontWeight: 600,
+                  background: 'var(--uc-gold-10)',
+                  border: '1px solid var(--uc-gold-20)',
+                  color: 'var(--uc-gold)', cursor: 'pointer',
+                  transition: 'all 0.15s',
+                }}>
+                  Sign In
+                </button>
+              </SignInButton>
+            </SignedOut>
+          </div>
         </div>
 
       </div>
