@@ -1,37 +1,27 @@
 const steps = [
   {
     num: 1,
-    title: 'Get a free API key',
+    title: 'Sign in',
     body: [
-      'Groq is the easiest: go to console.groq.com/keys, sign in, and click "Create API key". It\'s free with no credit card.',
-      'Google Gemini is also supported: visit aistudio.google.com/app/apikey, sign in, and create a key.',
-      'Copy the key — you\'ll paste it into the app.',
+      'Click "Sign In" in the top right and create a free account using Google or email.',
+      'Your account lets you access the app and keeps track of your plan.',
     ],
   },
   {
     num: 2,
-    title: 'Enter your API key in the App',
-    body: [
-      'Navigate to the Analyze page, choose your provider, and paste the key into the API Key field.',
-      'Your key is stored only in memory — it disappears when you close or refresh the tab.',
-      'It is never sent to any server other than the AI provider\'s API.',
-    ],
-  },
-  {
-    num: 3,
     title: 'Upload your document',
     body: [
-      'Click the upload area (or drag and drop) to select your file.',
+      'Go to the Analyze page, then click the upload area or drag and drop your file.',
       'Supported formats: PDF (.pdf) and Word documents (.docx).',
       'The file is parsed entirely in your browser — it never leaves your device.',
       'Very large documents are automatically trimmed to fit within the AI context window.',
     ],
   },
   {
-    num: 4,
-    title: 'Read the Summary and Risky Clauses',
+    num: 3,
+    title: 'Analyze',
     body: [
-      'Click "Analyze Document" to send the extracted text to the AI.',
+      'Click "Analyze Document" — no API key needed, it\'s all handled for you.',
       'The Summary tab shows a plain English overview of the document.',
       'The Risky Clauses tab highlights concerning sections, each rated HIGH / MEDIUM / LOW.',
       'HIGH = you should speak to a lawyer before signing.',
@@ -40,23 +30,32 @@ const steps = [
     ],
   },
   {
-    num: 5,
-    title: 'Use the Q&A section',
+    num: 4,
+    title: 'Ask questions',
     body: [
       'Switch to the "Ask a Question" tab.',
       'Type any question about the document in plain English.',
       'Examples: "Can I cancel this contract?", "What are the late fees?", "Who owns the intellectual property?"',
-      'Unclause answers using the full document as context.',
+      'Free accounts get 2 questions per document. Upgrade to Pro for unlimited.',
+    ],
+  },
+  {
+    num: 5,
+    title: 'Upgrade to Pro for full access',
+    body: [
+      'Free accounts see the first 2 risky clauses and get 2 Q&A questions per document.',
+      'Unclause Pro unlocks every risky clause, unlimited questions, and copy-to-clipboard.',
+      'Plans start at ₹199/month or ₹1,499/year — cancel anytime.',
+      'Click "Upgrade to Pro" in the top navigation to get started.',
     ],
   },
 ];
 
 const privacyPoints = [
   'Documents are parsed entirely in your browser using PDF.js and Mammoth.js.',
-  'Only the extracted plain text is sent to the AI provider\'s API — and only when you click "Analyze".',
-  'Your API key is stored in JavaScript memory only — never in cookies or localStorage.',
-  'Unclause has no backend server, no database, and no analytics.',
-  'Closing the tab removes all data permanently.',
+  'Only the extracted plain text is sent to our AI — and only when you click "Analyze".',
+  'Your document is never stored on any server.',
+  'Closing the tab removes all document data permanently.',
 ];
 
 export default function HowToUse() {

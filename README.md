@@ -1,23 +1,25 @@
 # ⚖️ Unclause
 
-**AI-powered legal document analyzer — plain English summaries, risky clause detection, and document Q&A. Runs 100% in your browser.**
+**AI-powered legal document analyzer — plain English summaries, risky clause detection, and document Q&A.**
 
-Built by [M. Adhitya](https://rewritelabs.vercel.app/) — AI Specialist & Founder of Rewrite Labs.
+Built by [M. Adhitya](https://rewrite-labs.netlify.app/) — AI Specialist & Founder of Rewrite Labs.
+
+🔗 **Live:** [unclause-rwl.vercel.app](https://unclause-rwl.vercel.app/)
 
 ---
 
 ## 🧠 What It Does
 
-Legal documents are deliberately complex. Unclause fixes that. Upload any contract, terms of service, NDA, or legal agreement — Unclause reads it, summarizes it in plain English, flags clauses that could hurt you, and answers your specific questions about it.
+Legal documents are deliberately complex. Unclause fixes that. Upload any contract, terms of service, NDA, or legal agreement — Unclause reads it, summarises it in plain English, flags clauses that could hurt you, and answers your specific questions about it.
 
-Everything runs in your browser. No servers, no storage, no tracking. You bring your own free AI API key — nothing is uploaded anywhere except the extracted text going to the AI provider you choose.
+Documents are parsed in your browser. The extracted text is processed by our server-side AI — no document is ever stored, no data is retained.
 
 ---
 
 ## ✨ Features
 
 ### 📄 Plain English Summary
-Gets straight to the point: what the document is, what each party must do, key conditions, dates, and fees — explained like a human, not a lawyer.
+What the document is, what each party must do, key conditions, dates, and fees — explained like a human, not a lawyer.
 
 ### ⚠️ Risky Clause Detection
 Automatically scans for unusual, one-sided, or potentially harmful clauses. Each flagged clause is rated:
@@ -29,20 +31,30 @@ Automatically scans for unusual, one-sided, or potentially harmful clauses. Each
 | 🟢 **LOW** | Minor or standard, but worth noting |
 
 ### 💬 Document Q&A
-Chat directly with your document. Ask anything in plain English — "Can I cancel at any time?", "What are the late fees?", "Who owns the intellectual property?" — and get direct answers based on the document content.
+Chat directly with your document. Ask anything in plain English — "Can I cancel at any time?", "What are the late fees?", "Who owns the IP?" — and get direct answers.
 
-### 🤖 Dual AI Provider Support
-| Provider | Models | Cost |
+---
+
+## 💳 Free vs Pro
+
+| Feature | Free | Pro |
 |---|---|---|
-| **Groq** | LLaMA 3.3 70B, LLaMA 3.1 8B, Gemma 2 9B | Free — no billing needed |
-| **Google Gemini** | Gemini 2.0 Flash, Gemini 2.0 Flash Lite | Free tier — no credit card |
+| Document summary | ✅ Full | ✅ Full |
+| Risky clause detection | First 2 clauses | All clauses |
+| Document Q&A | 2 questions per doc | Unlimited |
+| Copy summary to clipboard | ❌ | ✅ |
 
-### 🔒 Total Privacy
-- Documents are parsed entirely in your browser using PDF.js and Mammoth.js
-- Only the extracted plain text is sent to your chosen AI API — and only when you click "Analyze"
-- Your API key lives in JavaScript memory only — never stored in cookies or localStorage
-- No backend server, no database, no analytics
-- Closing the tab removes all data permanently
+**Pro pricing:**
+- ₹199 / month
+- ₹1,499 / year (save 37%)
+
+Payments handled securely by Razorpay. Cancel anytime.
+
+---
+
+## 🔐 Authentication
+
+Sign in with Google or email via Clerk. Your session persists across visits. The `/app` route is protected — all other pages are public.
 
 ---
 
@@ -50,14 +62,15 @@ Chat directly with your document. Ask anything in plain English — "Can I cance
 
 | Layer | Technology |
 |---|---|
-| Framework | React 18 |
-| Build Tool | Vite |
-| Styling | Tailwind CSS v4 |
+| Framework | React 18 + Vite |
+| Styling | Tailwind CSS |
 | Routing | React Router DOM |
-| PDF Parsing | pdfjs-dist (PDF.js) |
-| DOCX Parsing | Mammoth.js |
-| AI — Gemini | Google Generative Language API |
-| AI — Groq | Groq OpenAI-compatible API |
+| Authentication | Clerk |
+| Payments | Razorpay (subscriptions) |
+| AI / LLM | Groq API (LLaMA 3.3 70B) — server-side |
+| PDF Parsing | PDF.js (browser-side) |
+| DOCX Parsing | Mammoth.js (browser-side) |
+| Hosting | Vercel |
 
 ---
 
@@ -65,113 +78,77 @@ Chat directly with your document. Ask anything in plain English — "Can I cance
 
 ```
 unclause/
+├── api/
+│   ├── analyze.js                  # Server-side Groq LLM calls
+│   ├── create-subscription.js      # Razorpay subscription creation
+│   ├── verify-payment.js           # HMAC-SHA256 payment verification
+│   └── verify-subscription.js      # Active subscription check
+├── scripts/
+│   └── build-vercel.mjs            # Custom deploy script
 ├── src/
-│   ├── main.jsx                    # App entry point
-│   ├── index.css                   # Global styles (Tailwind v4)
-│   ├── App.jsx                     # Router setup — 4 routes
-│   ├── assets/
-│   │   └── hero.png                # Hero image
 │   ├── components/
-│   │   └── Navbar.jsx              # Sticky top navigation bar
+│   │   ├── Navbar.jsx
+│   │   └── PricingModal.jsx        # Razorpay checkout + plan toggle
+│   ├── hooks/
+│   │   └── usePro.js               # Pro status + subscription verification
 │   ├── pages/
-│   │   ├── Home.jsx                # Landing page (hero + features + CTA)
-│   │   ├── AppPage.jsx             # Main app: upload, analyze, results
-│   │   ├── HowToUse.jsx            # Step-by-step usage guide
-│   │   └── About.jsx               # Rewrite Labs & M. Adhitya bio
-│   └── utils/
-│       ├── llm.js                  # Gemini & Groq API callers + prompts
-│       └── parseDoc.js             # PDF and DOCX text extraction + truncation
-├── public/
-│   ├── favicon.svg
-│   └── icons.svg
-├── package.json
-├── vite.config.js
-├── eslint.config.js
-└── .gitignore
+│   │   ├── AppPage.jsx             # Main app: upload, analyse, results
+│   │   ├── Home.jsx                # Landing page
+│   │   ├── HowToUse.jsx
+│   │   └── About.jsx
+│   └── main.jsx                    # ClerkProvider wraps the app
+├── vercel.json
+└── package.json
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Local Development
 
 ### Prerequisites
 - Node.js ≥ 18
-- A free API key from [Groq](https://console.groq.com/keys) or [Google AI Studio](https://aistudio.google.com/app/apikey)
+- A Clerk publishable key
+- A Groq API key
+- Razorpay Key ID + Secret
 
-### Installation
+### Setup
 
 ```bash
-# Clone the repository
-git clone https://github.com/YOUR_USERNAME/unclause.git
+git clone https://github.com/iamadhitya1/unclause.git
 cd unclause
-
-# Install dependencies
 npm install
+```
 
-# Start the dev server
+Create a `.env.local` file:
+```env
+VITE_CLERK_PUBLISHABLE_KEY=pk_live_xxxxx
+VITE_RAZORPAY_KEY_ID=rzp_live_xxxxx
+RAZORPAY_KEY_ID=rzp_live_xxxxx
+RAZORPAY_KEY_SECRET=your_secret
+GROQ_API_KEY=gsk_xxxxx
+```
+
+```bash
 npm run dev
 ```
-
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-### Build for Production
-
-```bash
-npm run build
-```
-
-Output goes to the `dist/` folder — deploy to Vercel, Netlify, or any static host.
-
----
-
-## 🔑 How to Get a Free API Key
-
-**Option A — Groq (recommended, completely free):**
-1. Go to [console.groq.com/keys](https://console.groq.com/keys)
-2. Sign in and click **Create API key**
-3. Copy the key (starts with `gsk_`)
-
-**Option B — Google Gemini:**
-1. Go to [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)
-2. Sign in with a Google account and click **Create API key**
-3. Copy the key (starts with `AIza`)
-
-Paste the key into the app — it is stored in memory only and cleared when you close the tab.
-
----
-
-## 🔄 How It Works
-
-1. **Upload** — Drop a PDF or DOCX file. PDF.js or Mammoth.js extracts the raw text entirely in your browser. Documents over 120,000 characters are automatically trimmed to fit within the AI context window.
-2. **Analyze** — Click "Analyze Document". The extracted text is sent (over HTTPS) to your chosen AI provider along with carefully crafted legal analysis prompts.
-3. **Review** — Three tabs appear: **Summary** (plain English overview), **Risky Clauses** (flagged items with severity), and **Ask a Question** (live Q&A chat).
-
----
-
-## 🗺️ Roadmap
-
-- [ ] Support for more file types (TXT, HTML)
-- [ ] Clause-by-clause annotation view
-- [ ] Side-by-side comparison of two documents
-- [ ] Export summary as PDF
-- [ ] Dark/light theme toggle
 
 ---
 
 ## 👨‍💻 Author
 
-**M. Adhitya** — AI Specialist, Tech Scriptwriter, and Founder of Rewrite Labs.  
-Specializes in RAG systems and autonomous AI agents. Author of *The Rewrite*.
+**M. Adhitya** — AI Specialist, Tech Scriptwriter, and Founder of Rewrite Labs.
 
-🌐 [rewrite-labs.netlify.app](https://rewritelabs.vercel.app/)
+🌐 [rewrite-labs.netlify.app](https://rewrite-labs.netlify.app/)
 
 ### Other products by Rewrite Labs
-- [DataPulse](https://datapulse-rwl.vercel.app/)
-- [Rewrite OS](https://rewriteos-rwl.vercel.app/)
-- [FocusVision](https://focusvision-rwl.vercel.app/)
+- [Lectura.AI](https://lectura-rwl.vercel.app/) — Academic second brain
+- [FocusVision](https://focusvision-rwl.vercel.app/) — Focus & productivity tracker
+- [DataPulse](https://datapulse-rwl.vercel.app/) — Data analysis tool
+- [Rewrite OS](https://rewriteos-rwl.vercel.app/) — AI writing assistant
+- [Tonefix](https://tonefix-rwl.vercel.app/) — Tone & style editor
 
 ---
 
 ## 📄 License
 
-This project is private. All rights reserved — © 2026 Rewrite Labs.
+© 2026 Rewrite Labs. All rights reserved.

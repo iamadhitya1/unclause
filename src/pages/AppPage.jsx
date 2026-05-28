@@ -1,32 +1,7 @@
 import { useState, useRef } from 'react';
 import { extractTextFromPDF, extractTextFromDOCX, truncateText } from '../utils/parseDoc';
-import { getSummary, getRisks, askQuestion } from '../utils/llm';
-
-const PROVIDERS = {
-  groq: {
-    label: 'Groq',
-    badge: 'Free · No billing needed',
-    placeholder: 'gsk_...',
-    link: 'https://console.groq.com/keys',
-    linkText: 'Get free Groq key →',
-    models: [
-      { value: 'llama-3.3-70b-versatile', label: 'LLaMA 3.3 70B' },
-      { value: 'llama-3.1-8b-instant', label: 'LLaMA 3.1 8B (fastest)' },
-      { value: 'gemma2-9b-it', label: 'Gemma 2 9B' },
-    ],
-  },
-  gemini: {
-    label: 'Google Gemini',
-    badge: 'Requires free-tier access',
-    placeholder: 'AIza...',
-    link: 'https://aistudio.google.com/app/apikey',
-    linkText: 'Get Gemini key →',
-    models: [
-      { value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
-      { value: 'gemini-2.0-flash-lite', label: 'Gemini 2.0 Flash Lite' },
-    ],
-  },
-};
+import { usePro } from '../hooks/usePro';
+import PricingModal from '../components/PricingModal';
 
 const RISK_STYLE = {
   HIGH:   { bg: 'rgba(220,38,38,0.08)',  border: 'rgba(220,38,38,0.35)',  color: '#fca5a5' },
@@ -40,10 +15,8 @@ const RISK_BADGE_STYLE = {
 };
 
 export default function AppPage() {
-  const [provider, setProvider] = useState('groq');
-  const [apiKey, setApiKey] = useState('');
-  const [showKey, setShowKey] = useState(false);
-  const [model, setModel] = useState(PROVIDERS.groq.models[0].value);
+  const { isPro, activatePro } = usePro();
+  const [showPricing, setShowPricing] = useState(false);
   const [docText, setDocText] = useState('');
   const [fileName, setFileName] = useState('');
   const [parsing, setParsing] = useState(false);
@@ -57,13 +30,6 @@ export default function AppPage() {
   const [qaLoading, setQaLoading] = useState(false);
   const [error, setError] = useState('');
   const fileRef = useRef();
-
-  function switchProvider(p) {
-    setProvider(p);
-    setModel(PROVIDERS[p].models[0].value);
-    setApiKey('');
-    setError('');
-  }
 
   async function handleFile(file) {
     if (!file) return;
@@ -84,17 +50,21 @@ export default function AppPage() {
   }
 
   async function analyze() {
-    if (!apiKey.trim()) { setError('Please enter your API key.'); return; }
     if (!docText) { setError('Please upload a document first.'); return; }
     setError(''); setAnalyzing(true); setSummary(''); setRisks(null); setQaMessages([]);
     try {
-      const [sum, rsk] = await Promise.all([
-        getSummary(provider, apiKey, model, docText),
-        getRisks(provider, apiKey, model, docText),
+      const [sumRes, rskRes] = await Promise.all([
+        fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'summary', docText }) }),
+        fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'risks', docText }) }),
       ]);
-      setSummary(sum); setRisks(rsk); setActiveTab('summary');
+      const [sumData, rskData] = await Promise.all([sumRes.json(), rskRes.json()]);
+      if (sumData.error) throw new Error(sumData.error);
+      if (rskData.error) throw new Error(rskData.error);
+      setSummary(sumData.text);
+      try { const m = rskData.text.match(/\[[\s\S]*\]/); setRisks(m ? JSON.parse(m[0]) : []); } catch { setRisks([]); }
+      setActiveTab('summary');
     } catch (e) {
-      setError(e.message || 'API error. Check your key and try again.');
+      setError(e.message || 'Analysis failed. Please try again.');
     } finally { setAnalyzing(false); }
   }
 
@@ -106,15 +76,20 @@ export default function AppPage() {
     setQaMessages((prev) => [...prev, { role: 'user', content: q }]);
     setQaLoading(true);
     try {
-      const answer = await askQuestion(provider, apiKey, model, docText, q);
-      setQaMessages((prev) => [...prev, { role: 'assistant', content: answer }]);
+      const r = await fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'question', docText, question: q }) });
+      const data = await r.json();
+      if (data.error) throw new Error(data.error);
+      setQaMessages((prev) => [...prev, { role: 'assistant', content: data.text }]);
     } catch (e) {
       setQaMessages((prev) => [...prev, { role: 'assistant', content: `Error: ${e.message}` }]);
     } finally { setQaLoading(false); }
   }
 
-  const cfg = PROVIDERS[provider];
   const hasResults = summary || risks !== null;
+  const visibleRisks = isPro ? (risks || []) : (risks || []).slice(0, 2);
+  const hiddenCount = isPro ? 0 : Math.max(0, (risks?.length || 0) - 2);
+  const userQaCount = qaMessages.filter(m => m.role === 'user').length;
+  const qaBlocked = !isPro && userQaCount >= 2;
 
   const card = {
     background: 'var(--uc-surface)',
@@ -142,82 +117,13 @@ export default function AppPage() {
         Analyze a Document
       </h1>
       <p style={{ color: 'var(--uc-muted)', fontSize: '0.875rem', marginBottom: '2rem' }}>
-        Everything runs in your browser — nothing is stored.
+        Upload a document and get an instant plain-English breakdown.
       </p>
 
-      {/* Step 1: Provider + Key + Model */}
+      {/* Step 1: Upload */}
       <div style={card}>
         <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--uc-text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <StepBadge n={1} /> Choose AI Provider &amp; API Key
-        </p>
-
-        {/* Provider toggle */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: '1rem' }}>
-          {Object.entries(PROVIDERS).map(([key, p]) => (
-            <button
-              key={key}
-              onClick={() => switchProvider(key)}
-              style={{
-                flex: 1, padding: '10px 12px', borderRadius: 10,
-                background: provider === key ? 'var(--uc-gold-10)' : 'var(--uc-surface2)',
-                border: provider === key ? '1px solid var(--uc-gold-20)' : '1px solid var(--uc-border)',
-                color: provider === key ? 'var(--uc-gold)' : 'var(--uc-muted)',
-                cursor: 'pointer', transition: 'all 0.15s', textAlign: 'center',
-              }}
-            >
-              <span style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600 }}>{p.label}</span>
-              <span style={{ display: 'block', fontSize: '0.72rem', marginTop: 2, opacity: 0.75 }}>{p.badge}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* API Key */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: '0.75rem' }}>
-          <input
-            type={showKey ? 'text' : 'password'}
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder={cfg.placeholder}
-            style={{ ...inputStyle, flex: 1 }}
-          />
-          <button
-            type="button"
-            onClick={() => setShowKey((v) => !v)}
-            style={{
-              padding: '10px 16px', borderRadius: 10,
-              background: 'var(--uc-surface2)', border: '1px solid var(--uc-border-hi)',
-              color: 'var(--uc-muted)', fontSize: '0.875rem', cursor: 'pointer',
-              transition: 'color 0.15s', whiteSpace: 'nowrap',
-            }}
-          >
-            {showKey ? 'Hide' : 'Show'}
-          </button>
-        </div>
-
-        {/* Model */}
-        <select
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          style={{ ...inputStyle, marginBottom: '0.75rem', cursor: 'pointer' }}
-        >
-          {cfg.models.map((m) => (
-            <option key={m.value} value={m.value}>{m.label}</option>
-          ))}
-        </select>
-
-        <p style={{ fontSize: '0.78rem', color: 'var(--uc-muted)' }}>
-          Key stored in memory only — cleared when tab closes.{' '}
-          <a href={cfg.link} target="_blank" rel="noopener noreferrer"
-            style={{ color: 'var(--uc-gold)', textDecoration: 'none' }}>
-            {cfg.linkText}
-          </a>
-        </p>
-      </div>
-
-      {/* Step 2: Upload */}
-      <div style={card}>
-        <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--uc-text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <StepBadge n={2} /> Upload Document
+          <StepBadge n={1} /> Upload Document
         </p>
         <div
           onDrop={(e) => { e.preventDefault(); handleFile(e.dataTransfer.files[0]); }}
@@ -277,23 +183,23 @@ export default function AppPage() {
         </div>
       </div>
 
-      {/* Step 3: Analyze */}
+      {/* Step 2: Analyze */}
       <div style={card}>
         <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--uc-text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <StepBadge n={3} /> Analyze
+          <StepBadge n={2} /> Analyze
         </p>
         <button
           onClick={analyze}
-          disabled={analyzing || parsing || !docText || !apiKey.trim()}
+          disabled={analyzing || parsing || !docText}
           style={{
             width: '100%', padding: '12px',
             borderRadius: 10, border: 'none',
-            background: (analyzing || parsing || !docText || !apiKey.trim())
+            background: (analyzing || parsing || !docText)
               ? 'var(--uc-surface2)' : 'var(--uc-gold)',
-            color: (analyzing || parsing || !docText || !apiKey.trim())
+            color: (analyzing || parsing || !docText)
               ? 'var(--uc-muted)' : '#0b0b0d',
             fontWeight: 700, fontSize: '0.9rem',
-            cursor: (analyzing || parsing || !docText || !apiKey.trim()) ? 'not-allowed' : 'pointer',
+            cursor: (analyzing || parsing || !docText) ? 'not-allowed' : 'pointer',
             transition: 'all 0.15s',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
           }}
@@ -343,8 +249,24 @@ export default function AppPage() {
 
           <div style={{ padding: '1.5rem' }}>
             {activeTab === 'summary' && (
-              <div style={{ color: 'var(--uc-text)', fontSize: '0.875rem', lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>
-                {summary || <span style={{ color: 'var(--uc-muted)' }}>No summary available.</span>}
+              <div>
+                <div style={{ color: 'var(--uc-text)', fontSize: '0.875rem', lineHeight: 1.8, whiteSpace: 'pre-wrap' }}>
+                  {summary || <span style={{ color: 'var(--uc-muted)' }}>No summary available.</span>}
+                </div>
+                {isPro && summary && (
+                  <button
+                    onClick={() => navigator.clipboard.writeText(summary)}
+                    style={{
+                      marginTop: '1rem', padding: '7px 14px', borderRadius: 8, border: '1px solid var(--uc-border)',
+                      background: 'var(--uc-surface2)', color: 'var(--uc-muted)', fontSize: '0.78rem',
+                      cursor: 'pointer', transition: 'color 0.15s',
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.color = 'var(--uc-text)'}
+                    onMouseLeave={e => e.currentTarget.style.color = 'var(--uc-muted)'}
+                  >
+                    Copy Summary
+                  </button>
+                )}
               </div>
             )}
 
@@ -352,7 +274,7 @@ export default function AppPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {!risks || risks.length === 0
                   ? <p style={{ color: 'var(--uc-muted)', fontSize: '0.875rem' }}>No significant risky clauses detected.</p>
-                  : risks.map((risk, i) => {
+                  : visibleRisks.map((risk, i) => {
                     const rs = RISK_STYLE[risk.level] ?? RISK_STYLE.LOW;
                     const rb = RISK_BADGE_STYLE[risk.level] ?? RISK_BADGE_STYLE.LOW;
                     return (
@@ -376,6 +298,29 @@ export default function AppPage() {
                     );
                   })
                 }
+                {hiddenCount > 0 && (
+                  <div
+                    onClick={() => setShowPricing(true)}
+                    style={{
+                      borderRadius: 12, padding: '1.2rem',
+                      background: 'var(--uc-gold-10)', border: '1px dashed var(--uc-gold-20)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      cursor: 'pointer', transition: 'border-color 0.15s',
+                    }}
+                  >
+                    <div>
+                      <p style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--uc-gold)', margin: 0 }}>
+                        🔒 {hiddenCount} more risky clause{hiddenCount > 1 ? 's' : ''} hidden
+                      </p>
+                      <p style={{ fontSize: '0.78rem', color: 'var(--uc-muted)', margin: '4px 0 0' }}>
+                        Upgrade to Pro to see every flagged clause
+                      </p>
+                    </div>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--uc-gold)', whiteSpace: 'nowrap' }}>
+                      Upgrade →
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -413,27 +358,57 @@ export default function AppPage() {
                     </div>
                   )}
                 </div>
-                <form onSubmit={sendQuestion} style={{ display: 'flex', gap: 8 }}>
-                  <input type="text" value={qaInput} onChange={(e) => setQaInput(e.target.value)}
-                    placeholder="Ask a question about this document…"
-                    style={{ ...inputStyle, flex: 1 }}
-                  />
-                  <button type="submit" disabled={!qaInput.trim() || qaLoading}
+                {qaBlocked ? (
+                  <div
+                    onClick={() => setShowPricing(true)}
                     style={{
-                      padding: '10px 18px', borderRadius: 10, border: 'none',
-                      background: (!qaInput.trim() || qaLoading) ? 'var(--uc-surface2)' : 'var(--uc-gold)',
-                      color: (!qaInput.trim() || qaLoading) ? 'var(--uc-muted)' : '#0b0b0d',
-                      fontSize: '0.875rem', fontWeight: 600,
-                      cursor: (!qaInput.trim() || qaLoading) ? 'not-allowed' : 'pointer',
-                      transition: 'all 0.15s', whiteSpace: 'nowrap',
-                    }}>
-                    Ask
-                  </button>
-                </form>
+                      borderRadius: 10, padding: '1rem',
+                      background: 'var(--uc-gold-10)', border: '1px dashed var(--uc-gold-20)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div>
+                      <p style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--uc-gold)', margin: 0 }}>
+                        🔒 Free limit reached
+                      </p>
+                      <p style={{ fontSize: '0.78rem', color: 'var(--uc-muted)', margin: '4px 0 0' }}>
+                        Upgrade to Pro for unlimited questions
+                      </p>
+                    </div>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--uc-gold)', whiteSpace: 'nowrap' }}>
+                      Upgrade →
+                    </span>
+                  </div>
+                ) : (
+                  <form onSubmit={sendQuestion} style={{ display: 'flex', gap: 8 }}>
+                    <input type="text" value={qaInput} onChange={(e) => setQaInput(e.target.value)}
+                      placeholder="Ask a question about this document…"
+                      style={{ ...inputStyle, flex: 1 }}
+                    />
+                    <button type="submit" disabled={!qaInput.trim() || qaLoading}
+                      style={{
+                        padding: '10px 18px', borderRadius: 10, border: 'none',
+                        background: (!qaInput.trim() || qaLoading) ? 'var(--uc-surface2)' : 'var(--uc-gold)',
+                        color: (!qaInput.trim() || qaLoading) ? 'var(--uc-muted)' : '#0b0b0d',
+                        fontSize: '0.875rem', fontWeight: 600,
+                        cursor: (!qaInput.trim() || qaLoading) ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.15s', whiteSpace: 'nowrap',
+                      }}>
+                      Ask
+                    </button>
+                  </form>
+                )}
               </div>
             )}
           </div>
         </div>
+      )}
+      {showPricing && (
+        <PricingModal
+          onClose={() => setShowPricing(false)}
+          onUpgrade={(subId) => { activatePro(subId); setShowPricing(false); }}
+        />
       )}
     </main>
   );

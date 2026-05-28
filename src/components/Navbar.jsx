@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { SignedIn, SignedOut, UserButton, SignInButton } from '@clerk/clerk-react';
+import { usePro } from '../hooks/usePro';
+import PricingModal from './PricingModal';
 
 const links = [
   { to: '/',           label: 'Home' },
@@ -10,8 +13,11 @@ const links = [
 
 export default function Navbar() {
   const { pathname } = useLocation();
+  const { isPro, loading, activatePro } = usePro();
+  const [showPricing, setShowPricing] = useState(false);
 
   return (
+    <>
     <nav style={{
       position: 'sticky', top: 0, zIndex: 50,
       borderBottom: '1px solid var(--uc-border)',
@@ -58,8 +64,20 @@ export default function Navbar() {
             );
           })}
 
-          <div style={{ marginLeft: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 8 }}>
             <SignedIn>
+              {!isPro && !loading && (
+                <button onClick={() => setShowPricing(true)} style={{
+                  padding: '5px 14px', borderRadius: 8,
+                  fontSize: '0.8rem', fontWeight: 600,
+                  background: 'var(--uc-gold)',
+                  border: 'none',
+                  color: '#0b0b0d', cursor: 'pointer',
+                  transition: 'opacity 0.15s',
+                }}>
+                  Upgrade to Pro
+                </button>
+              )}
               <UserButton afterSignOutUrl="/" />
             </SignedIn>
             <SignedOut>
@@ -81,5 +99,13 @@ export default function Navbar() {
 
       </div>
     </nav>
+
+    {showPricing && (
+      <PricingModal
+        onClose={() => setShowPricing(false)}
+        onUpgrade={(subId) => { activatePro(subId); setShowPricing(false); }}
+      />
+    )}
+  </>
   );
 }
