@@ -9,6 +9,7 @@ const links = [
   { to: '/app',        label: 'Analyze' },
   { to: '/how-to-use', label: 'How it Works' },
   { to: '/about',      label: 'About' },
+  { to: '/legal',      label: 'Legal' },
 ];
 
 export default function Navbar() {
