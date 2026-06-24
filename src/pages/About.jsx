@@ -32,9 +32,9 @@ export default function About() {
           </h1>
         </div>
         <p style={{ color: 'var(--uc-muted)', lineHeight: 1.75, fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-          Rewrite Labs is an AI-focused product studio building practical,
-          intelligent tools for everyday problems. Founded with a belief that
-          technology should simplify life — not complicate it — Rewrite Labs
+          Rewrite Labs is a personal studio building practical,
+          intelligent AI tools for everyday problems. Built on the belief that
+          technology should simplify life — not complicate it — it
           ships products at the intersection of AI, productivity, and
           accessibility. Unclause is one of many tools built under this vision.
         </p>
@@ -97,8 +97,8 @@ export default function About() {
           </div>
         </div>
         <p style={{ color: 'var(--uc-muted)', lineHeight: 1.75, fontSize: '0.9rem', marginBottom: '1.25rem' }}>
-          M. Adhitya is an AI Specialist &amp; Tech Scriptwriter and the founder
-          of Rewrite Labs. He specializes in RAG systems and autonomous AI
+          M. Adhitya is an AI Specialist &amp; Tech Scriptwriter who runs Rewrite
+          Labs, his personal studio. He specializes in RAG systems and autonomous AI
           agents, with hands-on experience in Python, Java, and C++. He is also
           the author of <em style={{ color: 'var(--uc-text)' }}>The Rewrite</em> — a
           life-improvement manual written for a general audience. Through
