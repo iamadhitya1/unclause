@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.61.7",
+    "@vercel/analytics": "^2.0.1",
     "mammoth": "^1.12.0",
     "pdfjs-dist": "^3.11.174",
     "react": "^19.2.6",

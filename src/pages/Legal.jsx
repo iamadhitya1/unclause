@@ -53,7 +53,7 @@ export default function Legal() {
           </ul>
 
           <h3 style={S.h3}>Data retention & deletion</h3>
-          <p style={S.p}>Account data is retained as long as your account is active. To request deletion of your account and associated data, email <span style={S.bold}>support@rewritelabs.in</span>. We will process the request within 7 business days.</p>
+          <p style={S.p}>Account data is retained as long as your account is active. To request deletion of your account and associated data, email <span style={S.bold}>rewritelabshq@gmail.com</span>. We will process the request within 7 business days.</p>
 
           <h3 style={S.h3}>Cookies</h3>
           <p style={S.p}>We use only essential session cookies set by Clerk for authentication. We do not use tracking or advertising cookies.</p>
@@ -72,7 +72,7 @@ export default function Legal() {
 
           <h3 style={S.h3}>Subscriptions & billing</h3>
           <ul style={S.ul}>
-            <li>Pro subscriptions are billed monthly or annually and auto-renew until cancelled.</li>
+            <li>Pro subscriptions are billed monthly (₹199) or yearly (₹1,499) via Razorpay and auto-renew until cancelled.</li>
             <li>You may cancel at any time; Pro access continues until the end of the current billing period.</li>
             <li>Prices are in Indian Rupees (INR) and are inclusive of applicable taxes.</li>
             <li><span style={S.bold}>Grandfathered pricing:</span> Your subscription price is locked in permanently. Future price increases only apply to new subscriptions — your rate will never change as long as your subscription stays active.</li>
@@ -99,7 +99,7 @@ export default function Legal() {
           <p style={S.p}>If you are not satisfied with your Pro subscription, you may request a <span style={S.bold}>full refund within 7 days</span> of your first payment. No questions asked.</p>
 
           <h3 style={S.h3}>How to request a refund</h3>
-          <p style={S.p}>Email <a href="mailto:support@rewritelabs.in" style={S.a}><span style={S.bold}>support@rewritelabs.in</span></a> with the subject line "Refund Request" and include:</p>
+          <p style={S.p}>Email <a href="mailto:rewritelabshq@gmail.com" style={S.a}><span style={S.bold}>rewritelabshq@gmail.com</span></a> with the subject line "Refund Request" and include:</p>
           <ul style={S.ul}>
             <li>Your registered email address</li>
             <li>Date of payment</li>
@@ -119,7 +119,7 @@ export default function Legal() {
           <h2 style={S.h2}>Contact Us</h2>
           <p style={S.p}>For any questions, support requests, or refund claims:</p>
           <ul style={S.ul}>
-            <li><span style={S.bold}>Email:</span> <a href="mailto:support@rewritelabs.in" style={S.a}>support@rewritelabs.in</a></li>
+            <li><span style={S.bold}>Email:</span> <a href="mailto:rewritelabshq@gmail.com" style={S.a}>rewritelabshq@gmail.com</a></li>
             <li><span style={S.bold}>Product:</span> Unclause by Rewrite Labs</li>
             <li><span style={S.bold}>Response time:</span> within 2 business days</li>
           </ul>

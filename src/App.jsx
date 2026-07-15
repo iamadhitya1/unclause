@@ -45,8 +45,8 @@ export default function App() {
               Privacy · Terms · Refund Policy
             </Link>
             {' '}·{' '}
-            <a href="mailto:support@rewritelabs.in" style={{ color: 'var(--uc-muted)', textDecoration: 'none' }}>
-              support@rewritelabs.in
+            <a href="mailto:rewritelabshq@gmail.com?subject=Unclause%20Support" style={{ color: 'var(--uc-muted)', textDecoration: 'none' }}>
+              Contact
             </a>
           </p>
         </footer>
