@@ -45,8 +45,8 @@ const features = [
         <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
       </svg>
     ),
-    title: 'No Document Storage',
-    desc:  'Your document is analyzed through a secure pipeline and never saved — nothing is stored after your session ends.',
+    title: "We Don't Save Your Data",
+    desc:  "We don't save your data.",
   },
 ];
 
@@ -156,11 +156,10 @@ export default function Home() {
           style={{ padding: '2.5rem 1rem' }}>
           <div>
             <p style={{ fontWeight: 600, marginBottom: 4, color: 'var(--uc-text)' }}>
-              Your documents are never stored.
+              We don't save your data.
             </p>
             <p style={{ fontSize: '0.85rem', color: 'var(--uc-muted)', maxWidth: 420, lineHeight: 1.6 }}>
-              Document text is processed through a secure AI pipeline for analysis
-              and is never saved or reused afterward.
+              Your documents are analyzed and never stored.
             </p>
           </div>
           <Link to="/app" style={{
