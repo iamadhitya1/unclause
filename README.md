@@ -136,7 +136,7 @@ npm run dev
 
 ## 👨‍💻 Author
 
-**[M. Adhitya](https://iamadhitya.vercel.app)** — builder at [Rewrite Labs](https://rewritelabs.vercel.app) personal studio, final-year B.Tech Computer Engineering student at IITRAM Ahmedabad. Builds AI products and open source libraries.
+**[M. Adhitya](https://iamadhitya.vercel.app)** — builder at [Rewrite Labs](https://rewritelabs.vercel.app) personal studio, final-year B.Tech Computer Engineering student. Builds AI products and open source libraries.
 
 🌐 [iamadhitya.vercel.app](https://iamadhitya.vercel.app) · [LinkedIn](https://www.linkedin.com/in/iamadhitya/) · [GitHub](https://github.com/iamadhitya1)
 
@@ -149,6 +149,64 @@ npm run dev
 
 ---
 
-## 📄 License
+## Set up on a new laptop
 
-© 2026 Rewrite Labs. All rights reserved.
+Install [Git](https://git-scm.com) and [Node.js 22](https://nodejs.org). Then:
+
+```powershell
+git clone https://github.com/iamadhitya1/unclause.git unclause
+```
+
+```powershell
+cd unclause
+```
+
+```powershell
+npm ci
+```
+
+### Keys
+
+Create `.env.local` in the project folder. Never commit it. Add the same values in the Vercel
+project under Settings, Environment Variables.
+
+| Name | Where to get it |
+|---|---|
+| `VITE_CLERK_PUBLISHABLE_KEY` | Clerk dashboard, API keys |
+| `GROQ_API_KEY` | console.groq.com, API keys |
+| `RAZORPAY_KEY_ID` | Razorpay dashboard, API keys |
+| `RAZORPAY_KEY_SECRET` | Razorpay dashboard, API keys (server only) |
+
+### Run, test and deploy
+
+```powershell
+npm run dev
+```
+
+```powershell
+npm test
+```
+
+`npm run dev` serves the frontend only. The functions in `api/` run on Vercel (or with `npx vercel dev`).
+
+Deploy. Link the project once. The build script then writes a separate deploy folder:
+
+```powershell
+npx vercel link --project unclause
+```
+
+```powershell
+npm run build:vercel
+```
+
+```powershell
+cd ../unclause-deploy
+```
+
+```powershell
+npx vercel --prod
+```
+
+## Licence
+
+All rights reserved. See [LICENSE](LICENSE).
